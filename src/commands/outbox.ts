@@ -1,7 +1,9 @@
 import type { Command } from 'commander';
+import { promises as fs } from 'node:fs';
+import { basename, resolve as resolvePath } from 'node:path';
 import { resolveAuth } from '../config.js';
 import { MaillyClient } from '../client.js';
-import { c, getOutputFormat, info, printJSON, printTable } from '../output.js';
+import { c, getOutputFormat, info, printJSON, printTable, success } from '../output.js';
 import { addMailSearchOptions, mailSearchQuery } from '../search.js';
 
 async function clientFor(command: Command): Promise<MaillyClient> {
@@ -80,7 +82,7 @@ export function registerOutbox(program: Command) {
 
   outbox
     .command('show')
-    .description('Show one sent email and its delivery context')
+    .description('Show one sent email with its body, attachments and delivery context')
     .argument('<message-id>', 'Mailly Message ID')
     .action(async (messageId, _opts, command) => {
       const res = await (await clientFor(command)).getSentMessage(messageId);
@@ -94,5 +96,46 @@ export function registerOutbox(program: Command) {
       info(`  Delivery: ${message.delivery?.status ?? '-'}`);
       info(`  Provider Message ID: ${message.transport?.providerMessageId ?? '-'}`);
       info(`  Events: ${res.events?.length ?? 0}`);
+      const content = message.content;
+      if (!content?.stored) {
+        info(c.dim('\nThe body was not kept for this email (sent before Mailly stored sent bodies).'));
+        return;
+      }
+      for (const attachment of content.attachments ?? []) {
+        info(`  Attachment: ${attachment.filename} (${attachment.id}, ${Math.ceil((attachment.size || 0) / 1024)} KB)`);
+      }
+      const body = content.text || content.html;
+      info(body ? `\n${body}` : c.dim('\n(no content)'));
+    });
+
+  outbox
+    .command('attachments')
+    .description('Download attachments of sent email')
+    .command('download')
+    .argument('<message-id>', 'Mailly Message ID')
+    .argument('<attachment-id>', 'Attachment ID (see `mailly outbox show`)')
+    .argument('[output]', 'Output file path (defaults to the original file name)')
+    .option('--force', 'Overwrite an existing output file')
+    .action(async (
+      messageId: string,
+      attachmentId: string,
+      output: string | undefined,
+      opts: { force?: boolean },
+      command: Command,
+    ) => {
+      const result = await (await clientFor(command)).downloadSentAttachment(messageId, attachmentId);
+      const target = resolvePath(output || basename(result.filename));
+      try {
+        await fs.writeFile(target, result.bytes, { flag: opts.force ? 'w' : 'wx' });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+          throw new Error(`Output file already exists: ${target} (add --force to overwrite)`);
+        }
+        throw error;
+      }
+      if (getOutputFormat() === 'json') {
+        return printJSON({ success: true, path: target, bytes: result.bytes.byteLength, contentType: result.contentType });
+      }
+      success(`Attachment saved to ${target}`);
     });
 }

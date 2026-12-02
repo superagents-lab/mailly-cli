@@ -1048,13 +1048,20 @@ export class MaillyClient {
     return this.request<any>('GET', `/inbox/replies/${encodeURIComponent(requestId)}`);
   }
 
-  async downloadInboxAttachment(messageId: string, attachmentId: string): Promise<{
+  downloadInboxAttachment(messageId: string, attachmentId: string) {
+    return this.downloadAttachment(`/inbox/messages/${encodeURIComponent(messageId)}`, attachmentId);
+  }
+
+  downloadSentAttachment(messageId: string, attachmentId: string) {
+    return this.downloadAttachment(`/sent-messages/${encodeURIComponent(messageId)}`, attachmentId);
+  }
+
+  private async downloadAttachment(messagePath: string, attachmentId: string): Promise<{
     filename: string;
     contentType: string;
     bytes: Uint8Array;
   }> {
-    const path = `/inbox/messages/${encodeURIComponent(messageId)}`
-      + `/attachments/${encodeURIComponent(attachmentId)}`;
+    const path = `${messagePath}/attachments/${encodeURIComponent(attachmentId)}`;
     const res = await this.request<Response>('GET', path, { raw: true });
     if (!res.ok) {
       const text = await res.text();
