@@ -427,6 +427,7 @@ mailly outbox list --sender billing@example.com --subject "Your receipt" --json
 mailly outbox list --recipient user@example.com --since 2026-09-01 --until 2026-09-30 --json
 mailly outbox list --source workflow --delivery-status delivered --json
 mailly outbox show <mailly-message-id> --json
+mailly outbox attachments download <mailly-message-id> <attachment-id> [output]
 ```
 
 - Each recipient and each send attempt has its own sent message; bulk sends and campaigns no longer show as a single call log.
@@ -435,6 +436,7 @@ mailly outbox show <mailly-message-id> --json
 - Inbox replies appear both in `outbox` and in the original inbox thread: the former is for observing sending and delivery, the latter keeps the conversation context; it is not a duplicate send.
 - `--recipient` / `--sender` / `--subject` match exactly by default (full value, case-insensitive); add `--match fuzzy` for substring matching; all conditions apply together. When you only remember a fragment, or want to search across recipient/sender/subject/message ID at once, use `--query` (always fuzzy). None of them search the body. `--since` / `--until` limit the send time, the same as in the inbox.
 - For precise filtering prefer `--recipient` / `--campaign-key` / `--source`. Use `show` when you need an email's source links and event timeline.
+- `show` also returns `message.content`: the `html` and `text` that were sent (without the per-recipient unsubscribe link or free-plan footer) and `attachments` with their IDs. `content.stored` is false for email sent before Mailly kept sent bodies.
 
 ### Usage logs
 
