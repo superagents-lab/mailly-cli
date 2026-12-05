@@ -423,8 +423,9 @@ export function registerInbox(program: Command) {
     .option('--limit <n>', 'Number of results', parsePositiveInteger)
     .option('--cursor <cursor>', 'Next-page cursor returned by the server')
     .option('--folder <folder>', 'inbox / quarantine (default inbox)', parseInboxFolder)
+    .option('--unread', 'Only threads with unread mail')
     .option('--sender-domain <domain>', 'Filter by sender domain (case-insensitive exact domain match, subdomains excluded; indexed)'), INBOX_SEARCH_LABELS)
-    .action(async (opts: InboxListOptions, command) => {
+    .action(async (opts: InboxListOptions & { unread?: boolean }, command) => {
       const res = await (await clientFor(command)).listInboxThreads(opts);
       if (getOutputFormat() === 'json') return printJSON(res);
       if (!res.threads.length) return info('No threads');
@@ -435,6 +436,7 @@ export function registerInbox(program: Command) {
         truncate(thread.latest_message?.subject),
         thread.thread_id,
       ]));
+      if (typeof res.unread_threads === 'number') info(`Threads with unread mail: ${res.unread_threads}`);
       if (res.cursor) info(`Next page cursor: ${res.cursor}`);
     });
 
