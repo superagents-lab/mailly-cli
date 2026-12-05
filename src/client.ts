@@ -938,7 +938,7 @@ export class MaillyClient {
     return this.request<{ success: boolean }>('POST', `/inbox/messages/${encodeURIComponent(messageId)}/release`);
   }
 
-  listInboxThreads(options: InboxListOptions = {}) {
+  listInboxThreads(options: InboxListOptions & { unread?: boolean } = {}) {
     return this.request<{
       success: boolean;
       threads: Array<{
@@ -949,7 +949,11 @@ export class MaillyClient {
         latest_message: InboxMessage | null;
       }>;
       cursor: string | null;
-    }>('GET', '/inbox/threads', { query: inboxListQuery(options) });
+      // On the first page (no cursor): threads matching the same filters that have unread mail.
+      unread_threads?: number;
+    }>('GET', '/inbox/threads', {
+      query: { ...inboxListQuery(options), unread: options.unread ? 'true' : undefined },
+    });
   }
 
   getInboxThread(threadId: string, folder?: string) {

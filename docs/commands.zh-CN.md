@@ -188,7 +188,7 @@ mailly domains verify-inbound <domain-id>
 mailly inbox addresses list
 mailly inbox addresses create --domain <domain> [--prefix <prefix>]
 mailly inbox addresses delete <address-id> --yes
-mailly inbox threads list [--address-id <id>] [--sender-domain <domain>] [--recipient <email>] [--sender <email>] [--subject <text>] [--match exact|fuzzy] [--query <text>] \
+mailly inbox threads list [--address-id <id>] [--unread] [--sender-domain <domain>] [--recipient <email>] [--sender <email>] [--subject <text>] [--match exact|fuzzy] [--query <text>] \
   [--since <time>] [--until <time>] \
   [--limit N] [--cursor <cursor>]
 mailly inbox threads show <thread-id>
@@ -267,6 +267,8 @@ mailly inbox addresses create \
 ```bash
 mailly inbox addresses list --json
 mailly inbox threads list --limit 20 --json
+# 只列有未读邮件的会话；第一页同时返回 unread_threads（未读会话总数）
+mailly inbox threads list --unread --json
 mailly inbox threads show <thread-id> --json
 mailly inbox messages list --address-id <address-id> --limit 20 --json
 mailly inbox messages show <message-id> --json

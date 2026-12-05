@@ -879,3 +879,20 @@ test('reply all, cc and bcc reach reply, forward, send, drafts and agent approva
   await runCli(baseUrl, ['agents', 'runs', 'approve', 'run-1', '--text-file', textPath, '--without-cc', '--yes', '--json']);
   assert.deepEqual(received.at(-1).body, { text: 'Approved text', cc: [] });
 });
+
+test('threads list --unread asks for unread threads and shows the total', async (t) => {
+  const requests = [];
+  const baseUrl = await startMockServer(t, (request, response) => {
+    requests.push(request.url);
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ success: true, threads: [], cursor: null, unread_threads: 12 }));
+  });
+  await runCli(baseUrl, ['inbox', 'threads', 'list', '--unread', '--address-id', 'a1', '--json']);
+  await runCli(baseUrl, ['inbox', 'threads', 'list', '--json']);
+  const { stdout, stderr } = await runCli(baseUrl, ['inbox', 'threads', 'list']);
+  assert.deepEqual(requests.map((url) => {
+    const parsed = new URL(url, 'http://localhost');
+    return Object.fromEntries(parsed.searchParams);
+  }), [{ address_id: 'a1', unread: 'true' }, {}, {}]);
+  assert.match(stdout + stderr, /No threads/);
+});

@@ -505,6 +505,8 @@ mailly inbox addresses create \
 # Thread list and details (GET has no side effects; cursor comes from the previous page)
 mailly inbox threads list --limit 20 --json
 mailly inbox threads list --address-id <address-id> --cursor '<cursor>' --json
+# Only threads with unread mail; the first page also returns unread_threads, the total
+mailly inbox threads list --unread --json
 mailly inbox threads show <thread-id> --json
 
 # Search by recipient / sender / subject (exact by default, --match fuzzy for substring; --query is fuzzy across fields; bodies are not searched)
