@@ -379,7 +379,7 @@ mailly inbox webhook endpoints delete <endpoint-id> --json
 
 正式 Campaign（包括只有一个收件人）都会进入 Queue。用 `--schedule-at 2026-08-01T01:00:00Z` 定时发送；积分会先预留、到点入队后结算，发送前取消会退还预留。用 `--topic-exclusion-days 14` 排除 14 天内收到同 Topic 的联系人。`mailly campaigns pause/resume/cancel` 控制投递，暂停消息会持久化等待恢复，暂停期间可用 `campaigns update-content` 改主题/正文，恢复后未投递的收件人自动收到新版本；`mailly campaigns resend-unsent <key>` 一键补发投递失败的收件人（先 `--dry-run` 看清单，按新发送扣费）；用 `recipients` 查看收件人级状态、`history <email>` 查看联系人跨 Campaign 历史、`export` 交付 CSV。发完的 Campaign 会自动收口：Workflow 自动发送的 Campaign（`source_app = mailly_workflow`）在途收件人清零后立即标记 `completed`；其它 Campaign 在收件人全部终态、没有 `failed` 且没有待派发定时批次时，由分钟级任务在清零满 15 分钟后标记 `completed`，有 `failed` 的保持 `sending` 以保留 `resend-unsent` 窗口。需要提前收口时显式执行 `mailly campaigns complete <key>`。
 
-需要把邮件结果关联到业务用户时，用 `--recipient <external-id=email>` 代替 `--to`，例如 `--recipient user-123=user@example.com`。`campaigns recipients` 会同时显示 Queue 发送状态与 provider 投递结果；`delivery-events` 可按 external ID 补拉完整时间线。Webhook 签名密钥只在首次创建或 rotate 时返回，签名是 `<timestamp>.<raw-body>` 的 HMAC-SHA256；消费者应以 `Mailly-Event-Id` 幂等处理，`delivery-events replay` 只重放 Webhook，不会重复发送邮件。
+需要把邮件结果关联到业务用户时，用 `--recipient <external-id=email>` 代替 `--to`，例如 `--recipient user-123=user@example.com`。`campaigns recipients` 会同时显示 Queue 发送状态与 provider 投递结果；`delivery-events` 可按 external ID 补拉完整时间线。Webhook 签名密钥（`whsec_…`）只在首次创建或 rotate 时返回，签名遵循 Standard Webhooks（`webhook-id`、`webhook-timestamp`、`webhook-signature`），可用 `standardwebhooks` 或 `svix` 库验签；消费者应以 `webhook-id` 幂等处理，`delivery-events replay` 只重放 Webhook，不会重复发送邮件。
 
 ## Contact 与 Audience
 
