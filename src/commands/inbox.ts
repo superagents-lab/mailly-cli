@@ -548,7 +548,7 @@ export function registerInbox(program: Command) {
     .option('--body-format <format>', 'Pushed body format: text / markdown / html', parseInboxBodyFormat)
     .option('--strip-quotes', 'Strip quoted reply history added by mail clients when pushing')
     .option('--no-strip-quotes', 'Keep the full quoted history when pushing')
-    .option('--signing-secret <secret>', 'Custom signing secret (32-256 characters)')
+    .option('--signing-secret <secret>', 'Custom signing secret (whsec_ + base64 of 24-64 random bytes)')
     .option('--rotate-secret', 'Generate a new signing secret'), { toFilter: true })
     .action(async (
       opts: DeliveryOptions & {
@@ -650,7 +650,7 @@ export function registerInbox(program: Command) {
     .requiredOption('--url <url>', 'Public HTTPS callback URL, unique per address')
     .option('--body-format <format>', 'Pushed body format: text / markdown / html (default text)', parseInboxBodyFormat)
     .option('--strip-quotes', 'Strip quoted reply history added by mail clients when pushing')
-    .option('--signing-secret <secret>', 'Custom signing secret (32-256 characters); generated when omitted')
+    .option('--signing-secret <secret>', 'Custom signing secret (whsec_ + base64 of 24-64 random bytes); generated when omitted')
     .option('--disable', 'Create the endpoint disabled'), { toFilter: false })
     .action(async (
       opts: DeliveryOptions & {
@@ -690,7 +690,7 @@ export function registerInbox(program: Command) {
     .option('--no-strip-quotes', 'Keep the full quoted history when pushing')
     .option('--enable', 'Enable the endpoint')
     .option('--disable', 'Disable the endpoint (the address falls back to the default webhook when none is active)')
-    .option('--signing-secret <secret>', 'Custom signing secret (32-256 characters)')
+    .option('--signing-secret <secret>', 'Custom signing secret (whsec_ + base64 of 24-64 random bytes)')
     .option('--rotate-secret', 'Generate a new signing secret'), { toFilter: false })
     .action(async (
       endpointId: string,
@@ -774,7 +774,7 @@ export function registerInbox(program: Command) {
     .option('--body-format <format>', 'Pushed body format: text / markdown / html', parseInboxBodyFormat)
     .option('--strip-quotes', 'Strip quoted reply history added by mail clients when pushing')
     .option('--no-strip-quotes', 'Keep the full quoted history when pushing')
-    .option('--signing-secret <secret>', 'Custom signing secret (32-256 characters)')
+    .option('--signing-secret <secret>', 'Custom signing secret (whsec_ + base64 of 24-64 random bytes)')
     .option('--rotate-secret', 'Generate a new signing secret')
     .action(async (
       addressId: string,

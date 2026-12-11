@@ -28,7 +28,7 @@ export function registerDeliveryWebhooks(program: Command) {
     .command('set')
     .requiredOption('--url <url>', 'Public HTTPS callback URL')
     .option('--events <types>', 'Comma-separated event types; subscribes to all by default')
-    .option('--signing-secret <secret>', 'Custom signing secret (32-256 characters)')
+    .option('--signing-secret <secret>', 'Custom signing secret (whsec_ + base64 of 24-64 random bytes)')
     .option('--rotate-secret', 'Generate a new signing secret')
     .action(async (opts, command) => {
       const res = await (await clientFor(command)).setDeliveryWebhook({
