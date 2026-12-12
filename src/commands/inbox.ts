@@ -76,6 +76,13 @@ async function readOptionalFile(inline: string | undefined, path: string | undef
   return path ? fs.readFile(path, 'utf8') : inline;
 }
 
+// --markdown is an alternative body: Mailly renders the HTML, so it never goes with --text/--html.
+async function readMarkdown(opts: { markdown?: string; markdownFile?: string }, text?: string, html?: string) {
+  const markdown = await readOptionalFile(opts.markdown, opts.markdownFile, '--markdown');
+  if (markdown && (text || html)) throw new Error('--markdown cannot be combined with --text or --html');
+  return markdown;
+}
+
 function readStateFromOptions(opts: { read?: boolean; unread?: boolean }): boolean {
   if (Boolean(opts.read) === Boolean(opts.unread)) {
     throw new Error('Specify exactly one of --read or --unread');
@@ -280,6 +287,8 @@ export function registerInbox(program: Command) {
     .option('--text-file <path>', 'Read the plain-text reply body from a file')
     .option('--html <html>', 'HTML reply body')
     .option('--html-file <path>', 'Read the HTML reply body from a file')
+    .option('--markdown <markdown>', 'Markdown reply body, rendered to HTML by Mailly; not with --text/--html')
+    .option('--markdown-file <path>', 'Read the Markdown reply body from a file')
     .option('--to <email>', 'Override the reply recipient')
     .option('--all', 'Reply all: also Cc the original To/Cc recipients, excluding your own address')
     .option('--cc <email>', 'Cc address (repeatable or comma-separated; each is billed as a recipient)', collectAddresses, [] as string[])
@@ -296,6 +305,8 @@ export function registerInbox(program: Command) {
         textFile?: string;
         html?: string;
         htmlFile?: string;
+        markdown?: string;
+        markdownFile?: string;
         to?: string;
         all?: boolean;
         cc: string[];
@@ -312,10 +323,12 @@ export function registerInbox(program: Command) {
       }
       const text = await readOptionalFile(opts.text, opts.textFile, '--text');
       const html = await readOptionalFile(opts.html, opts.htmlFile, '--html');
-      if (!text && !html) throw new Error('A reply needs --text/--text-file or --html/--html-file');
+      const markdown = await readMarkdown(opts, text, html);
+      if (!text && !html && !markdown) throw new Error('A reply needs --markdown, --text or --html (or their -file forms)');
       if (opts.inline?.length && !html) throw new Error('--inline requires an HTML body');
       const attachments = await loadEmailAttachments(opts.attachment, opts.inline);
       const res = await (await clientFor(command)).replyToInboxMessage(messageId, {
+        ...(markdown ? { markdown } : {}),
         ...(text ? { text } : {}),
         ...(html ? { html } : {}),
         ...(opts.to ? { to: opts.to.trim() } : {}),
@@ -350,6 +363,8 @@ export function registerInbox(program: Command) {
     .option('--text-file <path>', 'Read the plain-text note from a file')
     .option('--html <html>', 'HTML note')
     .option('--html-file <path>', 'Read the HTML note from a file')
+    .option('--markdown <markdown>', 'Markdown note, rendered to HTML by Mailly; not with --text/--html')
+    .option('--markdown-file <path>', 'Read the Markdown note from a file')
     .option('--subject <subject>', 'Override the generated Fwd: subject')
     .option('--from-name <name>', 'Sender display name')
     .option('--no-attachments', 'Do not forward the original attachments')
@@ -365,6 +380,8 @@ export function registerInbox(program: Command) {
         textFile?: string;
         html?: string;
         htmlFile?: string;
+        markdown?: string;
+        markdownFile?: string;
         subject?: string;
         fromName?: string;
         attachments: boolean;
@@ -377,6 +394,7 @@ export function registerInbox(program: Command) {
       }
       const text = await readOptionalFile(opts.text, opts.textFile, '--text');
       const html = await readOptionalFile(opts.html, opts.htmlFile, '--html');
+      const markdown = await readMarkdown(opts, text, html);
       const attachments = await loadEmailAttachments(opts.attachment, []);
       const res = await (await clientFor(command)).forwardInboxMessage(messageId, {
         to: opts.to.trim(),
@@ -384,6 +402,7 @@ export function registerInbox(program: Command) {
         ...(opts.bcc.length ? { bcc: opts.bcc } : {}),
         ...(text ? { text } : {}),
         ...(html ? { html } : {}),
+        ...(markdown ? { markdown } : {}),
         ...(opts.subject ? { subject: opts.subject } : {}),
         ...(opts.fromName ? { fromName: opts.fromName } : {}),
         ...(opts.attachments === false ? { includeAttachments: false } : {}),
