@@ -16,6 +16,8 @@ interface SendOptions {
   htmlFile?: string;
   text?: string;
   textFile?: string;
+  markdown?: string;
+  markdownFile?: string;
   fromEmail?: string;
   fromName?: string;
   replyTo?: string;
@@ -110,6 +112,8 @@ export function registerSend(program: Command) {
     .option('--html-file <path>', 'Read the HTML body from a file (mutually exclusive with --html)')
     .option('--text <text>', 'Plain-text body (sent as multipart/alternative when combined with --html)')
     .option('--text-file <path>', 'Read the plain-text body from a file (mutually exclusive with --text)')
+    .option('--markdown <markdown>', 'Markdown body, rendered to HTML by Mailly (the Markdown is the plain-text part); not with --html/--text')
+    .option('--markdown-file <path>', 'Read the Markdown body from a file (mutually exclusive with --markdown)')
     .option('-f, --from-email <email>', 'Sender email (required)')
     .option('-n, --from-name <name>', 'Sender display name')
     .option('--reply-to <email>', 'Reply-To address')
@@ -177,8 +181,8 @@ export function registerSend(program: Command) {
       const client = new MaillyClient(auth);
       let rendered: TemplateRender | undefined;
       if (opts.fromTemplate) {
-        if (opts.html || opts.htmlFile || opts.text || opts.textFile) {
-          throw new Error('--from-template takes the body from the template; do not also pass --html/--text options');
+        if (opts.html || opts.htmlFile || opts.text || opts.textFile || opts.markdown || opts.markdownFile) {
+          throw new Error('--from-template takes the body from the template; do not also pass --html/--text/--markdown options');
         }
         if (opts.templateKey) throw new Error('--from-template records the template key automatically; do not also pass --template-key');
         if (opts.templateDraft && opts.templateVersion != null) {
@@ -255,6 +259,12 @@ export function registerSend(program: Command) {
       if (opts.text && opts.textFile) {
         throw new Error('--text and --text-file cannot be used together');
       }
+      if (opts.markdown && opts.markdownFile) {
+        throw new Error('--markdown and --markdown-file cannot be used together');
+      }
+      if ((opts.markdown || opts.markdownFile) && (opts.html || opts.htmlFile || opts.text || opts.textFile)) {
+        throw new Error('--markdown cannot be combined with --html or --text');
+      }
       // Regular attachment bytes travel with each queue message, so they are limited to single-recipient direct sends;
       // campaign cid: inline images are stored once per campaign, so bulk sends support them.
       const hasPlainAttachments = Boolean(opts.attachment?.length);
@@ -287,13 +297,14 @@ export function registerSend(program: Command) {
       if (opts.textFile) {
         text = await fs.readFile(opts.textFile, 'utf8');
       }
+      const markdown = opts.markdownFile ? await fs.readFile(opts.markdownFile, 'utf8') : opts.markdown;
       // With no body options and a non-TTY stdin, treat stdin as HTML
-      if (!html && !text && !process.stdin.isTTY) {
+      if (!html && !text && !markdown && !process.stdin.isTTY) {
         html = await readStdin();
       }
-      if (!html && !text) {
+      if (!html && !text && !markdown) {
         throw new Error(
-          'Missing body. Use --html / --html-file / --text / --text-file or pipe it via stdin',
+          'Missing body. Use --markdown / --html / --text (or their -file forms) or pipe HTML via stdin',
         );
       }
       if (opts.inline?.length && !html) throw new Error('--inline requires an HTML body');
@@ -329,6 +340,7 @@ export function registerSend(program: Command) {
             : directRecipients[0] as string,
         } : {}),
         subject,
+        ...(markdown ? { markdown } : {}),
         ...(html ? { html } : {}),
         ...(text ? { text } : {}),
         // The template was already rendered on the server; inline variables only apply to sends with their own body

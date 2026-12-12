@@ -197,10 +197,12 @@ Body formats (HTML / plain text / multipart):
 | HTML only | `--html` or `--html-file` | `text/html` |
 | Plain text only | `--text` or `--text-file` | `text/plain` |
 | **Both** (recommended for bulk sends, better spam scores) | `--html ... --text ...` | `multipart/alternative`, the client picks |
+| Markdown (simplest way to send formatted mail) | `--markdown` or `--markdown-file` | `multipart/alternative`: Mailly renders the HTML, the Markdown is the plain text |
 
 Notes:
 - `--to` can be repeated or comma-separated (`--to "a@x.com,b@x.com"`). Regular sends with two or more recipients go through the bulk queue; a real campaign goes through the queue even with one recipient, so it can be paused or canceled.
-- Provide at least one of `--html` / `--html-file` / `--text` / `--text-file`; you can also pipe HTML through stdin: `cat body.html | mailly send --to ... --json` (stdin is treated as HTML by default).
+- `--markdown` cannot be combined with `--html` / `--text`. Raw HTML inside Markdown is shown as text, and links must be http, https or mailto. `inbox messages reply` / `forward` take `--markdown` / `--markdown-file` too, and `drafts save` / `drafts update` accept `"markdown"` instead of `"text"` in the JSON.
+- Provide at least one of `--markdown` / `--html` / `--text` (or their `-file` forms); you can also pipe HTML through stdin: `cat body.html | mailly send --to ... --json` (stdin is treated as HTML by default).
 - For bulk sends, **pass both `--html` and `--text`**: many spam filters penalize HTML without a plain-text version, and Apple Watch notifications, screen readers and similar only read plain text.
 - Service notifications use the default `--email-type transactional`; commercial content must use `--marketing --campaign-key <stable key>`, with a `--dry-run` first to review the audience.
 - `--from-email` must use a domain with `outboundStatus: verified` (check with `mailly domains list --json`).

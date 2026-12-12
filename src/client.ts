@@ -364,6 +364,7 @@ export class MaillyClient {
   sendEmail(payload: {
     to?: string | Array<string | { email: string; externalId: string }>;
     subject: string;
+    markdown?: string;
     html?: string;
     text?: string;
     fromEmail: string;
@@ -839,11 +840,11 @@ export class MaillyClient {
     return this.request<any>('GET', `/mail-drafts/${encodeURIComponent(id)}`);
   }
 
-  saveMailDraft(input: { anchor_email_id: string; text: string; idempotency_key: string; cc?: string[]; reply_all?: boolean }) {
+  saveMailDraft(input: { anchor_email_id: string; text?: string; markdown?: string; idempotency_key: string; cc?: string[]; reply_all?: boolean }) {
     return this.request<any>('POST', '/mail-drafts', { body: input });
   }
 
-  updateMailDraft(id: string, input: { text: string; revision: number; cc?: string[] }) {
+  updateMailDraft(id: string, input: { text?: string; markdown?: string; revision: number; cc?: string[] }) {
     return this.request<any>('PATCH', `/mail-drafts/${encodeURIComponent(id)}`, { body: input });
   }
 
@@ -991,6 +992,7 @@ export class MaillyClient {
     bcc?: string[];
     text?: string;
     html?: string;
+    markdown?: string;
     subject?: string;
     fromName?: string;
     includeAttachments?: boolean;
@@ -1020,6 +1022,7 @@ export class MaillyClient {
   replyToInboxMessage(messageId: string, input: {
     text?: string;
     html?: string;
+    markdown?: string;
     subject?: string;
     to?: string;
     cc?: string[];
