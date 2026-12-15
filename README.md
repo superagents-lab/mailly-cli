@@ -63,6 +63,7 @@ In order of precedence:
 | `balance`, `logs` | Usage balance and consumption logs |
 | `send`, `status` | Send email; multi-recipient sends and campaigns are queued and return a task ID |
 | `inbox` | Inbox addresses, threads, message content, waiting for verification codes and links, replies, attachments, and inbox webhooks |
+| `forwarding` | Auto-forward incoming mail to confirmed addresses, and see where each email was forwarded |
 | `outbox`, `delivery-events`, `webhooks` | Per-recipient sent messages, delivery events, and signed delivery webhooks |
 | `drafts`, `agents` | Drafts for human review, hosted agent profiles and skills, agent runs, and approving or discarding agent drafts |
 | `templates`, `workflows`, `events` | Versioned templates and lifecycle workflows triggered by events |
