@@ -624,6 +624,28 @@ mailly inbox webhook redeliver <delivery-id> --json
 - **Quote stripping**: when someone replies, their mail client stuffs the whole previous conversation into the reply body (in one real reply measured, 5147 of 5254 characters were history). With `stripQuotes` on, `body.content` keeps only the newly written content, and `body.quotes_stripped` says whether it took effect. It splits on **structural markers** such as `gmail_quote` / `blockquote type="cite"` / `divRplyFwdMsg`, not on attribution lines in any particular language. Recommended for agent consumption, since it saves a lot of tokens.
 - **Quote stripping safety**: splitting is heuristic. When the reply is written below the quote (bottom-posting) or interleaved between quoted parts, splitting is skipped automatically, `quotes_stripped` is `false` and `content` is the full body; it would rather miss a split than cut what the user actually said. The original email is never modified, and the CLI content command without `--strip-quotes` always returns the full body.
 
+### Auto-forwarding
+
+Forward new incoming mail to other mailboxes without a webhook receiver. Changing forwarding copies the user's mail elsewhere, so only on the user's own request, with the exact addresses confirmed.
+
+```bash
+mailly forwarding list --json
+# Every inbox address (omit --address-id) or one address; --to is repeatable or comma-separated, up to 5
+mailly forwarding add --address-id <address-id> --to me@example.com --subject-include invoice --json
+mailly forwarding update <rule-id> --disable --json
+mailly forwarding remove <rule-id> --json
+mailly forwarding destinations add me@example.com --json
+mailly forwarding destinations resend <destination-id> --json
+mailly forwarding destinations remove <destination-id> --json
+mailly forwarding deliveries --failed --json
+mailly forwarding retry <delivery-id> --json
+```
+
+- **Confirmation**: each new destination gets a confirmation email and receives nothing until its recipient clicks Confirm; you cannot confirm it. The account email is confirmed already. A hard bounce or spam complaint turns a destination off (`status: "disabled"`, `disabled_reason`); `destinations resend` sends the confirmation again.
+- **Rules**: workspace-wide rules and address rules both apply, and each email reaches a destination at most once. Filters work like webhook filters (`--filter-to` only on workspace-wide rules); `--include-lists` also forwards newsletters and bulk mail. At most 20 rules, 20 destinations and 100 forwards per rule per hour. On `update`, omitted options keep their values and `--to` replaces the list.
+- **What is sent**: from the inbox address as "Sender via Mailly", Reply-To the original sender, subject and body unchanged; each destination counts as one sent email. Quarantined mail, bounces, auto-replies and mail already forwarded 3 times are never forwarded.
+- **Results**: `deliveries` shows each email and destination with `status` (`queued`, `sending`, `sent`, `skipped`, `failed`) and `skip_reason`; failed sends retry automatically up to 5 times. `retry` sends a real email again, so only on the user's request.
+
 ## Common errors
 
 | Error | Meaning | What to do |

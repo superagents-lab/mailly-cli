@@ -53,6 +53,55 @@ export interface AgentRun {
   created_at: number;
 }
 
+export interface ForwardingDestination {
+  id: string;
+  address: string;
+  status: 'pending' | 'verified' | 'disabled';
+  verified_at: number | null;
+  verification_sent_at: number | null;
+  verification_expires_at: number | null;
+  disabled_reason: string | null;
+  created_at: number;
+}
+
+export interface ForwardingRule {
+  id: string;
+  address_id: string | null;
+  address: string | null;
+  name: string | null;
+  to: Array<{ address: string; status: ForwardingDestination['status'] }>;
+  filters: InboxWebhookFilters;
+  include_lists: boolean;
+  enabled: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+/** Omitted fields keep their stored values on update; filters: null clears them. */
+export interface ForwardingRuleInput {
+  address_id?: string | null;
+  name?: string | null;
+  to?: string[];
+  filters?: InboxWebhookFilters | null;
+  include_lists?: boolean;
+  enabled?: boolean;
+}
+
+export interface ForwardingDelivery {
+  id: string;
+  email_id: string;
+  rule_id: string;
+  destination: string;
+  status: 'queued' | 'sending' | 'sent' | 'skipped' | 'failed';
+  skip_reason: string | null;
+  attempts: number;
+  next_attempt_at: number | null;
+  sent_message_id: string | null;
+  error: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
 export type InboxBodyFormat = 'text' | 'markdown' | 'html';
 
 export interface InboxWebhookFilters {
@@ -1143,6 +1192,49 @@ export class MaillyClient {
       'POST',
       `/inbox/webhook/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
     );
+  }
+
+  getForwarding() {
+    return this.request<{ success: boolean; rules: ForwardingRule[]; destinations: ForwardingDestination[] }>('GET', '/inbox/forwarding');
+  }
+
+  createForwardingRule(input: ForwardingRuleInput) {
+    return this.request<{ success: boolean; rule: ForwardingRule }>('POST', '/inbox/forwarding/rules', { body: input });
+  }
+
+  updateForwardingRule(id: string, input: ForwardingRuleInput) {
+    return this.request<{ success: boolean; rule: ForwardingRule }>('PATCH', `/inbox/forwarding/rules/${encodeURIComponent(id)}`, { body: input });
+  }
+
+  deleteForwardingRule(id: string) {
+    return this.request<{ success: boolean }>('DELETE', `/inbox/forwarding/rules/${encodeURIComponent(id)}`);
+  }
+
+  addForwardingDestination(address: string) {
+    return this.request<{ success: boolean; destination: ForwardingDestination }>('POST', '/inbox/forwarding/destinations', { body: { address } });
+  }
+
+  resendForwardingVerification(id: string) {
+    return this.request<{ success: boolean; destination: ForwardingDestination }>(
+      'POST',
+      `/inbox/forwarding/destinations/${encodeURIComponent(id)}/resend-verification`,
+    );
+  }
+
+  deleteForwardingDestination(id: string) {
+    return this.request<{ success: boolean }>('DELETE', `/inbox/forwarding/destinations/${encodeURIComponent(id)}`);
+  }
+
+  listForwardingDeliveries(options: { emailId?: string; ruleId?: string; status?: string; limit?: number; cursor?: string } = {}) {
+    return this.request<{ success: boolean; deliveries: ForwardingDelivery[]; next_cursor: string | null }>(
+      'GET',
+      '/inbox/forwarding/deliveries',
+      { query: { email_id: options.emailId, rule_id: options.ruleId, status: options.status, limit: options.limit, cursor: options.cursor } },
+    );
+  }
+
+  retryForwardingDelivery(id: string) {
+    return this.request<{ success: boolean; delivery: ForwardingDelivery }>('POST', `/inbox/forwarding/deliveries/${encodeURIComponent(id)}/retry`);
   }
 
   listInboxWebhookEndpoints(addressId?: string) {

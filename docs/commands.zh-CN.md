@@ -381,6 +381,27 @@ mailly inbox webhook endpoints delete <endpoint-id> --json
 
 需要把邮件结果关联到业务用户时，用 `--recipient <external-id=email>` 代替 `--to`，例如 `--recipient user-123=user@example.com`。`campaigns recipients` 会同时显示 Queue 发送状态与 provider 投递结果；`delivery-events` 可按 external ID 补拉完整时间线。Webhook 签名密钥（`whsec_…`）只在首次创建或 rotate 时返回，签名遵循 Standard Webhooks（`webhook-id`、`webhook-timestamp`、`webhook-signature`），可用 `standardwebhooks` 或 `svix` 库验签；消费者应以 `webhook-id` 幂等处理，`delivery-events replay` 只重放 Webhook，不会重复发送邮件。
 
+## 收信自动转发
+
+把新收到的邮件自动转发到其他邮箱，不需要自己搭 Webhook 接收端。
+
+```bash
+mailly forwarding list --json
+# 不带 --address-id 时对所有收件地址生效；--to 可重复或用逗号分隔，最多 5 个
+mailly forwarding add --address-id <address-id> --to me@example.com --subject-include invoice --json
+mailly forwarding update <rule-id> --disable --json
+mailly forwarding remove <rule-id> --json
+mailly forwarding destinations add me@example.com --json
+mailly forwarding destinations resend <destination-id> --json
+mailly forwarding destinations remove <destination-id> --json
+mailly forwarding deliveries --failed --json
+mailly forwarding retry <delivery-id> --json
+```
+
+- 每个新目标地址会收到确认邮件，对方点 Confirm 后才开始转发；账号登录邮箱默认已确认。硬退信或被标成垃圾邮件会自动停用，可用 `destinations resend` 重发确认。
+- 转发出去的邮件来自收件地址，显示为「原发件人 via Mailly」，Reply-To 为原发件人；每个目标地址算一封发信。隔离邮件、退信、自动回复和已转发 3 次的邮件不会转发；邮件列表需 `--include-lists`。
+- `deliveries` 列出每封邮件对每个目标的 `status` 和 `skip_reason`，失败会自动重试最多 5 次；`retry` 会真实再发一次。
+
 ## Contact 与 Audience
 
 联系人可通过单条、批量 JSON 或 CSV 同步。CSV 至少包含 `external_id,email`，可选 `name,locale,status,tags,custom_fields`；`tags` 可用 JSON 数组或分号列表，`custom_fields` 是 JSON 对象。
