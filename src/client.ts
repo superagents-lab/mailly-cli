@@ -339,6 +339,13 @@ export async function cliAuthPoll(baseUrl: string, deviceToken: string): Promise
   return { status: 'approved', apiKey: data.apiKey, email: data.email };
 }
 
+export interface BlockedSender {
+  id: string;
+  sender: string;
+  kind: 'address' | 'domain';
+  created_at: number;
+}
+
 export class MaillyClient {
   private apiKey: string;
   private baseUrl: string;
@@ -986,6 +993,22 @@ export class MaillyClient {
 
   releaseInboxMessage(messageId: string) {
     return this.request<{ success: boolean }>('POST', `/inbox/messages/${encodeURIComponent(messageId)}/release`);
+  }
+
+  listBlockedSenders() {
+    return this.request<{ success: boolean; blocked_senders: BlockedSender[] }>('GET', '/inbox/blocked-senders');
+  }
+
+  blockSender(sender: string) {
+    return this.request<{ success: boolean; blocked_sender: BlockedSender; moved_count: number }>(
+      'POST',
+      '/inbox/blocked-senders',
+      { body: { sender } },
+    );
+  }
+
+  unblockSender(id: string) {
+    return this.request<{ success: boolean; id: string }>('DELETE', `/inbox/blocked-senders/${encodeURIComponent(id)}`);
   }
 
   listInboxThreads(options: InboxListOptions & { unread?: boolean } = {}) {

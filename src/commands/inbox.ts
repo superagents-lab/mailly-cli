@@ -183,6 +183,48 @@ export function registerInbox(program: Command) {
       success(`Inbox address ${addressId} and its messages deleted`);
     });
 
+  const blocked = inbox.command('blocked').description('Block senders: their mail goes straight to quarantine');
+
+  blocked
+    .command('list', { isDefault: true })
+    .description('List blocked addresses and domains')
+    .action(async (_opts, command) => {
+      const res = await (await clientFor(command)).listBlockedSenders();
+      if (getOutputFormat() === 'json') return printJSON(res);
+      if (!res.blocked_senders.length) return info('No blocked senders');
+      printTable(['Sender', 'Kind', 'Blocked at'], res.blocked_senders.map((row) => [
+        row.sender,
+        row.kind,
+        formatTimestamp(row.created_at),
+      ]));
+    });
+
+  blocked
+    .command('add')
+    .description('Block an address or a whole domain; new mail from it is quarantined and inbox mail from it moves to quarantine. Webhooks, agents and forwarding never see it')
+    .argument('<sender>', 'Email address (name@example.com) or domain (example.com, exact domain only)')
+    .requiredOption('--yes', 'Confirm blocking this sender')
+    .action(async (sender: string, _opts, command: Command) => {
+      const res = await (await clientFor(command)).blockSender(sender);
+      if (getOutputFormat() === 'json') return printJSON(res);
+      success(`Blocked ${res.blocked_sender.sender}; moved ${res.moved_count} message(s) to quarantine`);
+    });
+
+  blocked
+    .command('remove')
+    .description('Unblock an address or domain; mail already quarantined stays there (use inbox messages release)')
+    .argument('<sender>', 'The blocked address or domain, as blocked list shows it')
+    .requiredOption('--yes', 'Confirm unblocking this sender')
+    .action(async (sender: string, _opts, command: Command) => {
+      const client = await clientFor(command);
+      const wanted = sender.trim().toLowerCase().replace(/^@/, '');
+      const row = (await client.listBlockedSenders()).blocked_senders.find((item) => item.sender === wanted);
+      if (!row) throw new Error(`${wanted} is not blocked`);
+      const res = await client.unblockSender(row.id);
+      if (getOutputFormat() === 'json') return printJSON(res);
+      success(`Unblocked ${wanted}`);
+    });
+
   const messages = inbox.command('messages').description('Read inbound messages');
 
   addMailSearchOptions(messages

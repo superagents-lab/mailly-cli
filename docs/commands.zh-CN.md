@@ -204,6 +204,9 @@ mailly inbox messages reply <message-id> --idempotency-key <key> \
   [--to <email>] [--subject <subject>] [--from-name <name>] \
   [--attachment <path>...] [--inline <content-id=path>...]
 mailly inbox messages delete <message-id> --yes
+mailly inbox blocked list                          # 屏蔽的发件人
+mailly inbox blocked add <email|domain> --yes      # 屏蔽后来信直接进 quarantine，收件箱里已有的也移过去
+mailly inbox blocked remove <email|domain> --yes   # 解除屏蔽；已隔离的邮件用 messages release 逐封移回
 mailly inbox replies show <request-id>
 mailly inbox attachments download <message-id> <attachment-id> [output] [--force]
 mailly inbox wait [--from <sender>] [--subject <text>] [--to <address>] [--address-id <id>] \

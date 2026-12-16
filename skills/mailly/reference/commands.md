@@ -527,6 +527,12 @@ mailly inbox messages content <message-id> \
   --strip-quotes \
   --json
 
+# Block a sender only when the user asks: new mail from the address or domain is quarantined,
+# inbox mail from it moves to quarantine, and webhooks, agents and forwarding never see it
+mailly inbox blocked list --json
+mailly inbox blocked add spam@example.com --yes --json
+mailly inbox blocked remove example.com --yes --json
+
 # Mark as read explicitly only after the user has actually looked; --unread also works
 mailly inbox messages read-state <message-id> --read --json
 mailly inbox threads read-state <thread-id> --read --json
