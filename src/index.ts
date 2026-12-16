@@ -28,7 +28,7 @@ import { registerOutbox } from './commands/outbox.js';
 import { registerAgents } from './commands/agents.js';
 import { registerDrafts } from './commands/drafts.js';
 
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 
 export function createProgram() {
   const program = new Command();
